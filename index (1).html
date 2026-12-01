@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Metode Numerik</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f2f8;
+    --surface: #ffffff;
+    --surface2: #eef0f7;
+    --border: #d0d4e8;
+    --accent: #4f35d2;
+    --accent2: #0a7a63;
+    --accent3: #b86e00;
+    --text: #1c1433;
+    --text-dim: #5a4a8a;
+    --danger: #c02929;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Decorative grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(91,78,224,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,78,224,0.07) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .header-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(91,78,224,0.12), rgba(15,168,136,0.12));
+    border: 1px solid rgba(91,78,224,0.25);
+    border-radius: 50px;
+    padding: 6px 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #1a1a35, #5b4ee0, #0fa888);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .header-sub {
+    color: var(--text-dim);
+    font-size: 15px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Method Tabs */
+  .method-tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 14px 20px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tab-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .tab-btn.gauss::before { background: linear-gradient(135deg, rgba(91,78,224,0.12), transparent); }
+  .tab-btn.gauss-jordan::before { background: linear-gradient(135deg, rgba(15,168,136,0.12), transparent); }
+  .tab-btn.inverse::before { background: linear-gradient(135deg, rgba(212,136,10,0.1), transparent); }
+
+  .tab-btn.active {
+    color: var(--text);
+    border-color: transparent;
+  }
+
+  .tab-btn.gauss.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(91,78,224,0.18), inset 0 0 0 1px var(--accent);
+  }
+
+  .tab-btn.gauss-jordan.active {
+    border-color: var(--accent2);
+    box-shadow: 0 0 16px rgba(15,168,136,0.18), inset 0 0 0 1px var(--accent2);
+  }
+
+  .tab-btn.inverse.active {
+    border-color: var(--accent3);
+    box-shadow: 0 0 24px rgba(212,136,10,0.18), inset 0 0 0 1px var(--accent3);
+  }
+
+  .tab-btn.active::before { opacity: 1; }
+
+  .tab-icon { font-size: 18px; margin-right: 8px; }
+  .tab-label-main { display: block; font-size: 15px; }
+  .tab-label-sub { display: block; font-size: 11px; font-family: 'Space Mono', monospace; color: var(--text-dim); margin-top: 2px; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Size selector */
+  .size-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .size-label {
+    font-size: 14px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .size-btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  .size-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .size-btn:hover { border-color: var(--accent); color: var(--text); }
+  .size-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    box-shadow: 0 0 12px rgba(91,78,224,0.25);
+  }
+
+  /* Matrix grid */
+  .matrix-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .matrix-bracket {
+    font-size: 72px;
+    color: var(--text-dim);
+    font-weight: 100;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .matrix-grid {
+    display: grid;
+    gap: 8px;
+  }
+
+  .matrix-row { display: flex; gap: 8px; align-items: center; }
+
+  .matrix-input {
+    width: 64px;
+    height: 44px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    text-align: center;
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .matrix-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91,78,224,0.1);
+  }
+
+  .matrix-input.b-col {
+    border-color: rgba(212,136,10,0.25);
+    background: rgba(212,136,10,0.06);
+  }
+
+  .matrix-input.invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(245,106,106,0.15);
+  }
+
+  .matrix-input.b-col.invalid {
+    border-color: var(--danger);
+    background: rgba(245,106,106,0.07);
+  }
+
+  .matrix-input.b-col:focus {
+    border-color: var(--accent3);
+    box-shadow: 0 0 0 3px rgba(212,136,10,0.1);
+  }
+
+  .matrix-sep {
+    color: var(--accent3);
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    padding: 0 4px;
+    opacity: 0.7;
+  }
+
+  .col-labels {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding-left: 0;
+  }
+
+  .col-label {
+    width: 64px;
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .col-label.b { color: var(--accent3); }
+
+  /* Buttons row */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .btn {
+    padding: 13px 28px;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #5a4fd4);
+    color: white;
+    box-shadow: 0 4px 20px rgba(91,78,224,0.22);
+    flex: 1;
+  }
+
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(91,78,224,0.3); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-primary.gauss-j {
+    background: linear-gradient(135deg, var(--accent2), #2aab8f);
+    box-shadow: 0 4px 20px rgba(15,168,136,0.22);
+  }
+
+  .btn-primary.gauss-j:hover { box-shadow: 0 6px 28px rgba(15,168,136,0.3); }
+
+  .btn-primary.inverse {
+    background: linear-gradient(135deg, var(--accent3), #d99e3f);
+    color: #1a1208;
+    box-shadow: 0 4px 20px rgba(212,136,10,0.22);
+  }
+
+  .btn-primary.inverse:hover { box-shadow: 0 6px 28px rgba(212,136,10,0.3); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 13px 20px;
+  }
+
+  .btn-secondary:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Demo example row */
+  .demo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .demo-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .demo-btn {
+    padding: 8px 18px;
+    border-radius: 50px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .demo-btn:hover {
+    border-color: var(--accent3);
+    color: var(--text);
+    background: rgba(212,136,10,0.06);
+    transform: translateY(-1px);
+  }
+
+  /* Results */
+  .results {
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+
+  .step-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .step-number {
+    background: var(--accent);
+    color: white;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .step-number.gj { background: var(--accent2); }
+  .step-number.inverse { background: var(--accent3); color: #1a1208; }
+
+  .operation-label {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent3);
+    margin-bottom: 12px;
+    display: inline-block;
+  }
+
+  /* Matrix display */
+  .matrix-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .matrix-display table {
+    border-collapse: collapse;
+  }
+
+  .matrix-display td {
+    padding: 5px 10px;
+    text-align: right;
+    min-width: 52px;
+    color: var(--text);
+  }
+
+  .matrix-display td.sep { color: var(--accent3); font-weight: 700; padding: 0 6px; }
+  .matrix-display td.b { color: var(--accent3); }
+  .matrix-display td.pivot { color: var(--accent); font-weight: 700; }
+  .matrix-display td.zero { color: var(--text-dim); }
+  .matrix-display td.result-val { color: var(--accent2); font-weight: 700; }
+
+  .bracket-l, .bracket-r {
+    font-size: 48px;
+    color: var(--text-dim);
+    line-height: 1;
+    font-weight: 100;
+  }
+
+  /* Final result */
+  .final-result-grid {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .var-chip {
+    background: linear-gradient(135deg, rgba(15,168,136,0.1), rgba(91,78,224,0.07));
+    border: 1px solid rgba(15,168,136,0.2);
+    border-radius: 12px;
+    padding: 14px 22px;
+    text-align: center;
+    min-width: 100px;
+  }
+
+  .var-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .var-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    color: var(--accent2);
+    font-weight: 700;
+  }
+
+  .var-value-decimal {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .error-msg {
+    background: rgba(245,106,106,0.1);
+    border: 1px solid rgba(245,106,106,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--danger);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+
+  /* Method badge in results */
+  .method-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(91,78,224,0.1);
+    border: 1px solid rgba(91,78,224,0.2);
+    border-radius: 50px;
+    padding: 6px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  .method-badge.gj {
+    background: rgba(15,168,136,0.1);
+    border-color: rgba(15,168,136,0.2);
+    color: var(--accent2);
+  }
+
+  .method-badge.inverse {
+    background: rgba(212,136,10,0.1);
+    border-color: rgba(212,136,10,0.18);
+    color: var(--accent3);
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .info-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 12px 16px;
+    background: rgba(91,78,224,0.06);
+    border-radius: 10px;
+    border: 1px solid rgba(91,78,224,0.18);
+    margin-top: 12px;
+  }
+
+  .info-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .info-text { font-size: 13px; color: var(--text-dim); font-family: 'Space Mono', monospace; line-height: 1.6; }
+
+  .steps-list { display: flex; flex-direction: column; gap: 16px; }
+
+  .step-card {
+    background: var(--surface2);
+    border-radius: 12px;
+    padding: 18px;
+    border-left: 3px solid var(--accent);
+  }
+
+  .step-card.gj { border-left-color: var(--accent2); }
+  .step-card.inverse { border-left-color: var(--accent3); }
+
+  /* Scrollable steps */
+  .steps-scroll {
+    max-height: 600px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-badge">∑ Metode Numerik</div>
+    <h1>Kalkulator SPL<br>Eliminasi Gauss</h1>
+    <div class="header-sub">// Sistem Persamaan Linear — Step-by-step solver</div>
+  </div>
+
+  <!-- Method Tabs -->
+  <div class="method-tabs">
+    <button class="tab-btn gauss active" onclick="setMethod('gauss')">
+      <span class="tab-icon">△</span>
+      <span class="tab-label-main">Eliminasi Gauss</span>
+      <span class="tab-label-sub">→ Substitusi Balik</span>
+    </button>
+    <button class="tab-btn gauss-jordan" onclick="setMethod('gauss-jordan')">
+      <span class="tab-icon">◻</span>
+      <span class="tab-label-main">Gauss-Jordan</span>
+      <span class="tab-label-sub">→ Matriks Eselon Baris Tereduksi</span>
+    </button>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-title">// Input Sistem Persamaan</div>
+
+    <div class="size-row" style="flex-wrap:wrap;gap:12px;align-items:center">
+      <span class="size-label">Ukuran Matriks :</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:1px">BARIS</span>
+          <input id="inputRows" type="number" min="1" max="10" value="3"
+            style="width:56px;height:40px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Space Mono',monospace;font-size:16px;text-align:center;outline:none;transition:border-color 0.2s"
+            onkeydown="if(event.key==='Enter')applySize()"
+            onfocus="this.style.borderColor='var(--accent)'"
+            onblur="this.style.borderColor='var(--border)'">
+        </div>
+        <span style="font-size:22px;color:var(--text-dim);margin-top:18px">×</span>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:1px">KOLOM</span>
+          <input id="inputCols" type="number" min="1" max="10" value="3"
+            style="width:56px;height:40px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Space Mono',monospace;font-size:16px;text-align:center;outline:none;transition:border-color 0.2s"
+            onkeydown="if(event.key==='Enter')applySize()"
+            onfocus="this.style.borderColor='var(--accent)'"
+            onblur="this.style.borderColor='var(--border)'">
+        </div>
+        <button onclick="applySize()" style="margin-top:18px;height:40px;padding:0 16px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity 0.2s" onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'">Terapkan</button>
+        <span id="sizeInfo" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text-dim);margin-top:18px"></span>
+      </div>
+    </div>
+
+    <div id="matrixArea"></div>
+
+    <div class="info-row">
+      <span class="info-icon">ℹ</span>
+      <span class="info-text">Masukkan koefisien (kolom putih) dan konstanta (kolom kuning). Mendukung bilangan <b>bulat</b> (5, -2), <b>desimal</b> (1.5, -2.3), dan <b>pecahan</b> (1/2, -3/4) — bisa dicampur bebas. Contoh: 2x + 0.5y − ¼z = 8 → [2, 0.5, -1/4 | 8]</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="calcBtn" onclick="calculate()">▶ Hitung</button>
+      <button class="btn btn-secondary" onclick="resetAll()">↺ Reset</button>
+    </div>
+
+    <div class="demo-row">
+      <span class="demo-label">⊕ Contoh demo:</span>
+      <button class="demo-btn" onclick="loadExample('bulat')">Bulat</button>
+      <button class="demo-btn" onclick="loadExample('desimal')">Desimal</button>
+      <button class="demo-btn" onclick="loadExample('pecahan')">Pecahan</button>
+      <button class="demo-btn" onclick="loadExample('campuran')">Campuran</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results"></div>
+
+</div>
+
+<script>
+let n = 3; // jumlah persamaan (baris)
+let m = 3; // jumlah variabel (kolom koefisien)
+let method = 'gauss';
+
+function setMethod(meth) {
+  method = meth;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const tabCls = meth === 'gauss' ? 'gauss' : 'gauss-jordan';
+  document.querySelector('.tab-btn.' + tabCls).classList.add('active');
+  const btn = document.getElementById('calcBtn');
+  const btnExtra = meth === 'gauss-jordan' ? ' gauss-j' : '';
+  btn.className = 'btn btn-primary' + btnExtra;
+  document.getElementById('results').innerHTML = '';
+}
+
+function applySize() {
+  const rowInput = document.getElementById('inputRows');
+  const colInput = document.getElementById('inputCols');
+  const infoEl   = document.getElementById('sizeInfo');
+
+  let rows = parseInt(rowInput.value);
+  let cols = parseInt(colInput.value);
+
+  // Validasi batas wajar
+  if (isNaN(rows) || rows < 1) { rows = 1; rowInput.value = 1; }
+  if (isNaN(cols) || cols < 1) { cols = 1; colInput.value = 1; }
+  if (rows > 10) { rows = 10; rowInput.value = 10; }
+  if (cols > 10) { cols = 10; colInput.value = 10; }
+
+  n = rows;
+  m = cols;
+
+  // Info tipe sistem
+  let info = '';
+  if (rows === cols)      info = rows + '×' + cols + ' — sistem normal';
+  else if (rows < cols)   info = rows + '×' + cols + ' — under-determined (∞ solusi)';
+  else                    info = rows + '×' + cols + ' — over-determined';
+  infoEl.textContent = info;
+
+  buildMatrix();
+  document.getElementById('results').innerHTML = '';
+}
+
+function setSize(rows, cols) {
+  document.getElementById('inputRows').value = rows;
+  document.getElementById('inputCols').value = cols;
+  applySize();
+}
+
+function buildMatrix(vals) {
+  // Generate variable names dinamis: x₁ x₂ ... xₙ
+  const subDigits = ['₀','₁','₂','₃','₄','₅','₆','₇','₈','₉'];
+  function toSub(n) { return String(n).split('').map(d => subDigits[+d]).join(''); }
+  const varNames = Array.from({length: m}, (_, i) => 'x' + toSub(i+1));
+  let html = '<div style="overflow-x:auto">';
+
+  // Col labels
+  html += '<div style="display:flex;gap:8px;margin-bottom:6px;padding-left:0;align-items:center">';
+  for (let j = 0; j < m; j++) {
+    html += `<div style="width:64px;text-align:center;font-family:'Space Mono',monospace;font-size:11px;color:var(--text-dim)">${varNames[j]}</div>`;
+    if (j < m-1) html += '<div style="width:8px"></div>';
+  }
+  html += '<div style="width:16px"></div>';
+  html += `<div style="width:64px;text-align:center;font-family:'Space Mono',monospace;font-size:11px;color:var(--accent3)">b</div>`;
+  html += '</div>';
+
+  html += '<div style="display:flex;align-items:center;gap:8px">';
+  html += '<div class="matrix-bracket">[</div>';
+  html += '<div>';
+
+  for (let i = 0; i < n; i++) {
+    html += '<div class="matrix-row" style="margin-bottom:8px">';
+    for (let j = 0; j < m; j++) {
+      const val = vals ? vals[i][j] : '';
+      html += `<input class="matrix-input" id="a_${i}_${j}" type="text" inputmode="text" autocomplete="off" value="${val}" placeholder="0" onblur="validateCell(this)">`;
+      if (j < m-1) html += '<div style="width:8px"></div>';
+    }
+    html += `<div class="matrix-sep">|</div>`;
+    const bval = vals ? vals[i][m] : '';
+    html += `<input class="matrix-input b-col" id="a_${i}_${m}" type="text" inputmode="text" autocomplete="off" value="${bval}" placeholder="0" onblur="validateCell(this)">`;
+    html += '</div>';
+  }
+
+  html += '</div>';
+  html += '<div class="matrix-bracket">]</div>';
+  html += '</div></div>';
+
+  document.getElementById('matrixArea').innerHTML = html;
+}
+
+// Parsing input: bilangan bulat (7, -3), desimal (1.5, -2.3), atau pecahan (1/2, -3/4)
+function parseValue(str) {
+  if (str === undefined || str === null) return NaN;
+  str = String(str).trim().replace(',', '.');
+  if (str === '') return NaN;
+
+  // Pecahan: a/b  (boleh ada spasi di sekitar tanda /)
+  const fracMatch = str.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);
+  if (fracMatch) {
+    const num = parseFloat(fracMatch[1]);
+    const den = parseFloat(fracMatch[2]);
+    if (isNaN(num) || isNaN(den) || den === 0) return NaN;
+    return num / den;
+  }
+
+  // Bulat atau desimal
+  if (/^-?\d+(?:\.\d+)?$/.test(str)) {
+    return parseFloat(str);
+  }
+
+  return NaN;
+}
+
+function validateCell(input) {
+  const v = parseValue(input.value);
+  input.classList.toggle('invalid', input.value.trim() !== '' && isNaN(v));
+}
+
+function getMatrix() {
+  const A = [];
+  for (let i = 0; i < n; i++) {
+    A.push([]);
+    for (let j = 0; j <= m; j++) {
+      const val = parseValue(document.getElementById(`a_${i}_${j}`).value);
+      if (isNaN(val)) return null;
+      A[i].push(val);
+    }
+  }
+  return A;
+}
+
+function frac(val) {
+  if (Math.abs(val) < 1e-10) return '0';
+  if (Number.isInteger(val)) return val.toString();
+  // Try to detect clean fractions
+  for (let d = 1; d <= 100; d++) {
+    const num = Math.round(val * d);
+    if (Math.abs(num / d - val) < 1e-9) {
+      if (d === 1) return num.toString();
+      return `${num}/${d}`;
+    }
+  }
+  return val.toFixed(4).replace(/\.?0+$/, '');
+}
+
+// Bentuk desimal yang rapi (untuk ditampilkan berdampingan dengan bentuk pecahan)
+function decimalStr(val) {
+  if (Math.abs(val) < 1e-10) return '0';
+  let s = val.toFixed(6);
+  s = s.replace(/0+$/, '').replace(/\.$/, '');
+  if (s === '-0') s = '0';
+  return s;
+}
+
+function renderMatrix(aug, nRows, nCols, highlight) {
+  let html = '<div class="matrix-display"><div class="bracket-l">[</div><table>';
+  for (let i = 0; i < nRows; i++) {
+    html += '<tr>';
+    for (let j = 0; j < nCols; j++) {
+      const v = aug[i][j];
+      const isZ = Math.abs(v) < 1e-10;
+      const isH = highlight && highlight.row === i && highlight.col === j;
+      let cls = isZ ? 'zero' : (isH ? 'pivot' : '');
+      html += `<td class="${cls}">${frac(v)}</td>`;
+    }
+    html += `<td class="sep">|</td>`;
+    html += `<td class="b">${frac(aug[i][nCols])}</td>`;
+    html += '</tr>';
+  }
+  html += '</table><div class="bracket-r">]</div></div>';
+  return html;
+}
+
+function cloneMatrix(m) {
+  return m.map(r => [...r]);
+}
+
+function gaussElimination(A) {
+  const nRows = n, nCols = m;
+  const aug = cloneMatrix(A);
+  const steps = [];
+
+  // Detect system type for informational warning
+  let systemType = 'determined';
+  if (nRows < nCols) systemType = 'under';
+  else if (nRows > nCols) systemType = 'over';
+
+  // Initial step
+  steps.push({ label: 'Matriks Augmented Awal [A|b]', op: null, matrix: cloneMatrix(aug) });
+
+  // ---- Forward elimination: column-major order (pivot per kolom, eliminasi tiap baris di bawahnya) ----
+  const pivotColArr = [];
+  let curRow = 0;
+  for (let col = 0; col < nCols && curRow < nRows; col++) {
+    let maxRow = curRow;
+    for (let i = curRow + 1; i < nRows; i++) {
+      if (Math.abs(aug[i][col]) > Math.abs(aug[maxRow][col])) maxRow = i;
+    }
+    if (Math.abs(aug[maxRow][col]) < 1e-12) continue;
+
+    if (maxRow !== curRow) {
+      [aug[curRow], aug[maxRow]] = [aug[maxRow], aug[curRow]];
+      steps.push({
+        label: 'Pivot: tukar baris R' + (curRow+1) + ' \u2194 R' + (maxRow+1),
+        op: 'R' + (curRow+1) + ' \u2194 R' + (maxRow+1),
+        matrix: cloneMatrix(aug)
+      });
+    }
+
+    pivotColArr[curRow] = col;
+
+    // Normalisasi pivot row supaya diagonal = 1
+    const pivotVal = aug[curRow][col];
+    if (Math.abs(pivotVal - 1) > 1e-10) {
+      const pStr = frac(pivotVal);
+      for (let j = 0; j <= nCols; j++) aug[curRow][j] /= pivotVal;
+      steps.push({
+        label: 'Normalisasi R' + (curRow+1) + ': pivot C' + (col+1) + ' = 1',
+        op: 'R' + (curRow+1) + ' \u2192 (1/' + pStr + ')\u00b7R' + (curRow+1),
+        matrix: cloneMatrix(aug),
+        highlight: { row: curRow, col: col }
+      });
+    }
+
+    for (let i = curRow + 1; i < nRows; i++) {
+      const factor = aug[i][col];
+      if (Math.abs(factor) < 1e-12) continue;
+      const fStr = frac(factor);
+      for (let j = 0; j <= nCols; j++) {
+        aug[i][j] -= factor * aug[curRow][j];
+      }
+      steps.push({
+        label: 'Eliminasi C' + (col+1) + ': buat R' + (i+1) + ',C' + (col+1) + ' = 0',
+        op: 'R' + (i+1) + ' \u2192 R' + (i+1) + ' \u2212 (' + fStr + ')\u00b7R' + (curRow+1),
+        matrix: cloneMatrix(aug),
+        highlight: { row: i, col: col }
+      });
+    }
+    curRow++;
+  }
+
+  const rank = curRow;
+
+  // ---- Check inconsistency: any row [0...0 | c!=0] ----
+  for (let i = rank; i < nRows; i++) {
+    if (Math.abs(aug[i][nCols]) > 1e-9) {
+      return { steps, finalMatrix: aug, inconsistent: true, inconsistentRow: i, systemType, nRows, nCols };
+    }
+  }
+
+  // ---- Identify free (non-pivot) columns ----
+  const pivotColsSet = new Set(pivotColArr.slice(0, rank));
+  const freeCols = [];
+  for (let j = 0; j < nCols; j++) {
+    if (!pivotColsSet.has(j)) freeCols.push(j);
+  }
+
+  // ---- Build parametric solution via back-substitution ----
+  const constPart = new Array(nCols).fill(0);
+  const paramCoeff = Array.from({ length: nCols }, () => new Array(freeCols.length).fill(0));
+
+  // Free variables: x[freeCols[k]] = t_k
+  freeCols.forEach((fc, k) => { paramCoeff[fc][k] = 1; });
+
+  for (let r = rank - 1; r >= 0; r--) {
+    const pc = pivotColArr[r];
+    const pivVal = aug[r][pc];
+    constPart[pc] = aug[r][nCols] / pivVal;
+    for (let j = pc + 1; j < nCols; j++) {
+      if (Math.abs(aug[r][j]) < 1e-12) continue;
+      const coef = aug[r][j] / pivVal;
+      constPart[pc] -= coef * constPart[j];
+      for (let k = 0; k < freeCols.length; k++) {
+        paramCoeff[pc][k] -= coef * paramCoeff[j][k];
+      }
+    }
+  }
+
+  const isParametric = freeCols.length > 0;
+  if (!isParametric) {
+    return { steps, solution: constPart, finalMatrix: aug, systemType, nRows, nCols };
+  }
+  return { steps, finalMatrix: aug, parametric: true, constPart, paramCoeff, freeCols, systemType, nRows, nCols };
+}
+
+function gaussJordanElimination(A) {
+  const nRows = n, nCols = m;
+  const aug = cloneMatrix(A);
+  const steps = [];
+
+  let systemType = 'determined';
+  if (nRows < nCols) systemType = 'under';
+  else if (nRows > nCols) systemType = 'over';
+
+  steps.push({ label: 'Matriks Augmented Awal [A|b]', op: null, matrix: cloneMatrix(aug) });
+
+  const pivotColArr = [];
+  let curRow = 0;
+
+  // ---- FORWARD PASS: per kolom, eliminasi baris di bawah pivot ----
+  for (let col = 0; col < nCols && curRow < nRows; col++) {
+    let maxRow = curRow;
+    for (let i = curRow + 1; i < nRows; i++) {
+      if (Math.abs(aug[i][col]) > Math.abs(aug[maxRow][col])) maxRow = i;
+    }
+    if (Math.abs(aug[maxRow][col]) < 1e-12) continue;
+
+    if (maxRow !== curRow) {
+      [aug[curRow], aug[maxRow]] = [aug[maxRow], aug[curRow]];
+      steps.push({
+        label: 'Pivot: tukar baris R' + (curRow+1) + ' \u2194 R' + (maxRow+1),
+        op: 'R' + (curRow+1) + ' \u2194 R' + (maxRow+1),
+        matrix: cloneMatrix(aug), gj: true
+      });
+    }
+
+    pivotColArr[curRow] = col;
+
+    // Normalisasi pivot row
+    const pivot = aug[curRow][col];
+    if (Math.abs(pivot - 1) > 1e-10) {
+      const pStr = frac(pivot);
+      for (let j = 0; j <= nCols; j++) aug[curRow][j] /= pivot;
+      steps.push({
+        label: 'Normalisasi R' + (curRow+1) + ': pivot C' + (col+1) + ' = 1',
+        op: 'R' + (curRow+1) + ' \u2192 (1/' + pStr + ')\u00b7R' + (curRow+1),
+        matrix: cloneMatrix(aug),
+        highlight: { row: curRow, col: col }, gj: true
+      });
+    }
+
+    // Eliminasi baris DI BAWAH pivot saja (forward)
+    for (let i = curRow + 1; i < nRows; i++) {
+      const factor = aug[i][col];
+      if (Math.abs(factor) < 1e-12) continue;
+      const fStr = frac(factor);
+      for (let j = 0; j <= nCols; j++) aug[i][j] -= factor * aug[curRow][j];
+      steps.push({
+        label: 'Eliminasi (bawah) C' + (col+1) + ': buat R' + (i+1) + ',C' + (col+1) + ' = 0',
+        op: 'R' + (i+1) + ' \u2192 R' + (i+1) + ' \u2212 (' + fStr + ')\u00b7R' + (curRow+1),
+        matrix: cloneMatrix(aug), gj: true
+      });
+    }
+    curRow++;
+  }
+
+  const rank = curRow;
+
+  // Check inconsistency sebelum backward pass
+  for (let i = rank; i < nRows; i++) {
+    if (Math.abs(aug[i][nCols]) > 1e-9) {
+      return { steps, finalMatrix: aug, inconsistent: true, inconsistentRow: i, systemType, nRows, nCols };
+    }
+  }
+
+  // ---- BACKWARD PASS: per kolom dari kanan ke kiri, eliminasi baris DI ATAS pivot ----
+  for (let r = rank - 1; r >= 0; r--) {
+    const col = pivotColArr[r];
+    for (let i = r - 1; i >= 0; i--) {
+      const factor = aug[i][col];
+      if (Math.abs(factor) < 1e-12) continue;
+      const fStr = frac(factor);
+      for (let j = 0; j <= nCols; j++) aug[i][j] -= factor * aug[r][j];
+      steps.push({
+        label: 'Eliminasi (atas) C' + (col+1) + ': buat R' + (i+1) + ',C' + (col+1) + ' = 0',
+        op: 'R' + (i+1) + ' \u2192 R' + (i+1) + ' \u2212 (' + fStr + ')\u00b7R' + (r+1),
+        matrix: cloneMatrix(aug), gj: true
+      });
+    }
+  }
+
+  // Free columns
+  const pivotColsSet = new Set(pivotColArr.slice(0, rank));
+  const freeCols = [];
+  for (let j = 0; j < nCols; j++) {
+    if (!pivotColsSet.has(j)) freeCols.push(j);
+  }
+
+  // In RREF each pivot row r directly gives: x[pivotColArr[r]] = aug[r][nCols] - sum(aug[r][freeCol]*t_k)
+  const constPart = new Array(nCols).fill(0);
+  const paramCoeff = Array.from({ length: nCols }, () => new Array(freeCols.length).fill(0));
+
+  freeCols.forEach((fc, k) => { paramCoeff[fc][k] = 1; });
+
+  for (let r = 0; r < rank; r++) {
+    const pc = pivotColArr[r];
+    constPart[pc] = aug[r][nCols];
+    for (let k = 0; k < freeCols.length; k++) {
+      paramCoeff[pc][k] = -aug[r][freeCols[k]];
+    }
+  }
+
+  const isParametric = freeCols.length > 0;
+  if (!isParametric) {
+    return { steps, solution: constPart, finalMatrix: aug, systemType, nRows, nCols };
+  }
+  return { steps, finalMatrix: aug, parametric: true, constPart, paramCoeff, freeCols, systemType, nRows, nCols };
+}
+
+function calculate() {
+  const A = getMatrix();
+  if (!A) {
+    showError('Semua field harus diisi! Format yang valid: bulat (5), desimal (1.5), atau pecahan (3/4).');
+    return;
+  }
+
+  if (method === 'gauss') {
+    const result = gaussElimination(A);
+    renderResults(result);
+  } else if (method === 'gauss-jordan') {
+    const result = gaussJordanElimination(A);
+    renderResults(result);
+  }
+}
+
+function showError(msg) {
+  document.getElementById('results').innerHTML = `<div class="error-msg">⚠ ${msg}</div>`;
+}
+
+// Helper: build a parametric expression string for variable xi
+// constPart[i] + sum(paramCoeff[i][k] * t_k)
+function buildParamExpr(constVal, coeffArr, paramNames) {
+  const parts = [];
+  const cStr = frac(constVal);
+  if (Math.abs(constVal) > 1e-12 || coeffArr.every(c => Math.abs(c) < 1e-12)) {
+    parts.push(cStr);
+  }
+  coeffArr.forEach((coef, k) => {
+    if (Math.abs(coef) < 1e-12) return;
+    const absStr = frac(Math.abs(coef));
+    const sign = coef > 0 ? (parts.length ? ' + ' : '') : (parts.length ? ' \u2212 ' : '\u2212');
+    const term = Math.abs(Math.abs(coef) - 1) < 1e-12 ? paramNames[k] : absStr + paramNames[k];
+    parts.push(sign + term);
+  });
+  return parts.join('') || '0';
+}
+
+function renderResults(result) {
+  if (result.error) {
+    showError(result.error);
+    return;
+  }
+
+  const isGJ = method === 'gauss-jordan';
+  const nCols = m;
+  const _subD=['\u2080','\u2081','\u2082','\u2083','\u2084','\u2085','\u2086','\u2087','\u2088','\u2089'];
+  const _toSubD=n=>String(n).split('').map(d=>_subD[+d]).join('');
+  const varNamesPlain=Array.from({length:nCols},(_,i)=>'x'+_toSubD(i+1));
+  const methodLabel = isGJ ? 'Eliminasi Gauss-Jordan → Matriks Eselon Baris Tereduksi' : 'Eliminasi Gauss → Matriks Eselon Baris';
+
+  let html = '<div class="results">';
+
+  // ---- Warning banner for under/over-determined ----
+  if (result.systemType === 'under') {
+    html += '<div style="background:rgba(91,78,224,0.07);border:1px solid rgba(91,78,224,0.22);border-radius:10px;padding:14px 18px;margin-bottom:16px;font-family:\'Space Mono\',monospace;font-size:12px;color:var(--accent);line-height:1.8">';
+    html += '\u26a0 Sistem <b>under-determined</b> (' + result.nRows + ' persamaan, ' + result.nCols + ' variabel).<br>';
+    html += 'Jumlah variabel lebih banyak dari persamaan \u2014 terdapat variabel bebas.<br>';
+    html += 'Program akan mencari <b>solusi parametrik</b> menggunakan ' + methodLabel + '.';
+    html += '</div>';
+  } else if (result.systemType === 'over') {
+    html += '<div style="background:rgba(15,168,136,0.06);border:1px solid rgba(15,168,136,0.2);border-radius:10px;padding:14px 18px;margin-bottom:16px;font-family:\'Space Mono\',monospace;font-size:12px;color:var(--accent2);line-height:1.8">';
+    html += '\u2139 Sistem <b>over-determined</b> (' + result.nRows + ' persamaan, ' + result.nCols + ' variabel).<br>';
+    html += 'Jumlah persamaan lebih banyak dari variabel. Program akan memeriksa konsistensi sistem.';
+    html += '</div>';
+  }
+
+  // ---- Inconsistent case: show steps + error banner ----
+  if (result.inconsistent) {
+    html += '<div class="result-card">';
+    html += '<div class="method-badge ' + (isGJ ? 'gj' : '') + '">\u25cf ' + methodLabel + '</div>';
+    html += '<div class="card-title">// Langkah-langkah Penyelesaian</div>';
+    html += '<div class="steps-scroll"><div class="steps-list">';
+    result.steps.forEach((step, idx) => {
+      html += '<div class="step-card ' + (isGJ ? 'gj' : '') + '">';
+      html += '<div class="step-title"><span class="step-number ' + (isGJ ? 'gj' : '') + '">STEP ' + (idx+1) + '</span> ' + step.label + '</div>';
+      if (step.op) html += '<div class="operation-label">' + step.op + '</div>';
+      html += renderMatrix(step.matrix, n, nCols, step.highlight);
+      html += '</div>';
+    });
+    html += '</div></div>';
+    html += '<div class="divider"></div>';
+    html += '<div class="card-title">// ' + (isGJ ? 'Matriks Eselon Baris Tereduksi (RREF)' : 'Matriks Eselon Baris') + '</div>';
+    html += renderMatrix(result.finalMatrix, n, nCols, null);
+    html += '</div>';
+    html += '<div style="background:rgba(245,106,106,0.1);border:1px solid rgba(245,106,106,0.3);border-radius:10px;padding:14px 18px;color:var(--danger);font-family:\'Space Mono\',monospace;font-size:13px;line-height:1.8">';
+    html += '\u26a0 Sistem <b>tidak konsisten</b> \u2014 tidak ada solusi.<br>';
+    html += 'Baris R' + (result.inconsistentRow+1) + ' menghasilkan kontradiksi: 0 = ' + frac(result.finalMatrix[result.inconsistentRow][nCols]) + '.';
+    html += '</div>';
+    html += '</div>';
+    document.getElementById('results').innerHTML = html;
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  // ---- Steps ----
+  html += '<div class="result-card">';
+  html += '<div class="method-badge ' + (isGJ ? 'gj' : '') + '">\u25cf ' + methodLabel + '</div>';
+  html += '<div class="card-title">// Langkah-langkah Penyelesaian</div>';
+  html += '<div class="steps-scroll"><div class="steps-list">';
+  result.steps.forEach((step, idx) => {
+    html += '<div class="step-card ' + (isGJ ? 'gj' : '') + '">';
+    html += '<div class="step-title"><span class="step-number ' + (isGJ ? 'gj' : '') + '">STEP ' + (idx+1) + '</span> ' + step.label + '</div>';
+    if (step.op) html += '<div class="operation-label">' + step.op + '</div>';
+    html += renderMatrix(step.matrix, n, nCols, step.highlight);
+    html += '</div>';
+  });
+  html += '</div></div>';
+
+  // Final matrix label
+  let finalMatLabel = isGJ ? 'Matriks Eselon Baris Tereduksi (RREF)' : 'Matriks Eselon Baris';
+  if (!result.parametric && result.systemType === 'determined') finalMatLabel = isGJ ? 'Matriks Eselon Baris Tereduksi (RREF)' : 'Matriks Eselon Baris';
+  html += '<div class="divider"></div>';
+  html += '<div class="card-title">// ' + finalMatLabel + '</div>';
+  html += renderMatrix(result.finalMatrix, n, nCols, null);
+  html += '</div>';
+
+  // ---- Back-substitution steps (Gauss only, unique solution) ----
+  if (!isGJ && !result.parametric) {
+    html += '<div class="result-card">';
+    html += '<div class="card-title">// Substitusi Balik</div>';
+    const aug = result.finalMatrix;
+    const x = result.solution;
+    let bsHtml = '';
+    for (let i = nCols-1; i >= 0; i--) {
+      let rhs = frac(aug[i][nCols]);
+      let subs = '';
+      for (let j = i+1; j < nCols; j++) {
+        if (Math.abs(aug[i][j]) > 1e-10) {
+          const coef = frac(Math.abs(aug[i][j]));
+          const sign = aug[i][j] > 0 ? ' \u2212 ' : ' + ';
+          subs += sign + coef + '\u00b7(' + frac(x[j]) + ')';
+        }
+      }
+      const divBy = Math.abs(aug[i][i] - 1) > 1e-10 ? ' / ' + frac(aug[i][i]) : '';
+      bsHtml += '<div style="font-family:\'Space Mono\',monospace;font-size:13px;padding:8px 12px;border-left:2px solid var(--border);margin-bottom:8px;color:var(--text-dim)">';
+      bsHtml += '<span style="color:var(--accent)">' + varNamesPlain[i] + '</span> = (' + rhs + subs + ')' + divBy + ' = <span style="color:var(--accent2);font-weight:700">' + frac(x[i]) + '</span>';
+      bsHtml += '</div>';
+    }
+    html += bsHtml + '</div>';
+  }
+
+  // ---- Parametric solution display ----
+  if (result.parametric) {
+    const paramLetters = ['t', 's', 'r', 'u', 'v'];
+    const pNames = result.freeCols.map((_, k) => paramLetters[k] || ('t' + (k+1)));
+
+    html += '<div class="result-card">';
+    html += '<div class="card-title">// ' + (isGJ ? 'Pembacaan Eselon Baris Tereduksi (RREF)' : 'Substitusi Balik Parametrik') + '</div>';
+
+    // Show which variables are free
+    html += '<div style="background:rgba(91,78,224,0.06);border:1px solid rgba(91,78,224,0.18);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-family:\'Space Mono\',monospace;font-size:12px;color:var(--text-dim)">';
+    html += 'Variabel bebas: ';
+    result.freeCols.forEach((fc, k) => {
+      html += '<span style="color:var(--accent)">' + varNamesPlain[fc] + ' = ' + pNames[k] + '</span>';
+      if (k < result.freeCols.length - 1) html += ', ';
+    });
+    html += ' &nbsp;(\u2208 \u211d)</div>';
+
+    // Show parametric expressions for all variables
+    for (let j = 0; j < nCols; j++) {
+      const isFreeVar = result.freeCols.includes(j);
+      const expr = isFreeVar
+        ? pNames[result.freeCols.indexOf(j)]
+        : buildParamExpr(result.constPart[j], result.paramCoeff[j], pNames);
+      html += '<div style="font-family:\'Space Mono\',monospace;font-size:13px;padding:8px 12px;border-left:2px solid var(--border);margin-bottom:8px;color:var(--text-dim)">';
+      html += '<span style="color:var(--accent)">' + varNamesPlain[j] + '</span> = <span style="color:var(--accent2);font-weight:700">' + expr + '</span>';
+      if (isFreeVar) html += ' &nbsp;<span style="color:var(--text-dim);font-size:11px">(variabel bebas)</span>';
+      html += '</div>';
+    }
+    html += '</div>';
+
+    // ---- Final answer: parametric chips ----
+    html += '<div class="result-card" style="border-color:rgba(91,78,224,0.25)">';
+    html += '<div class="card-title">// Solusi Parametrik</div>';
+    html += '<div style="font-family:\'Space Mono\',monospace;font-size:12px;color:var(--text-dim);margin-bottom:14px">';
+    html += 'Sistem memiliki <span style="color:var(--accent)">tak hingga solusi</span>. Parameter: ';
+    pNames.forEach((p, k) => {
+      html += '<span style="color:var(--accent3)">' + p + '</span>';
+      if (k < pNames.length - 1) html += ', ';
+    });
+    html += ' bebas (\u2208 \u211d).</div>';
+    html += '<div class="final-result-grid">';
+    for (let j = 0; j < nCols; j++) {
+      const isFreeVar = result.freeCols.includes(j);
+      const expr = isFreeVar
+        ? pNames[result.freeCols.indexOf(j)]
+        : buildParamExpr(result.constPart[j], result.paramCoeff[j], pNames);
+      html += '<div class="var-chip" style="min-width:120px">';
+      html += '<div class="var-name">' + varNamesPlain[j] + '</div>';
+      html += '<div class="var-value" style="font-size:16px">' + expr + '</div>';
+      if (isFreeVar) html += '<div class="var-value-decimal">variabel bebas</div>';
+      html += '</div>';
+    }
+    html += '</div></div>';
+
+  } else {
+    // ---- Unique solution chips ----
+    html += '<div class="result-card" style="border-color:rgba(15,168,136,0.25)">';
+    html += '<div class="card-title">// Hasil Akhir</div>';
+    html += '<div class="final-result-grid">';
+    result.solution.forEach((v, i) => {
+      const fracStr = frac(v);
+      const isFraction = fracStr.includes('/');
+      html += '<div class="var-chip"><div class="var-name">' + varNamesPlain[i] + '</div>';
+      html += '<div class="var-value">' + fracStr + '</div>';
+      if (isFraction) html += '<div class="var-value-decimal">= ' + decimalStr(v) + '</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+
+    // Verification
+    const A = getMatrix();
+    if (A) {
+      let verOk = true;
+      for (let i = 0; i < n; i++) {
+        let lhs = 0;
+        for (let j = 0; j < nCols; j++) lhs += A[i][j] * result.solution[j];
+        if (Math.abs(lhs - A[i][nCols]) > 1e-6) verOk = false;
+      }
+      const verColor = verOk ? 'var(--accent2)' : 'var(--danger)';
+      html += '<div style="margin-top:16px;display:flex;align-items:center;gap:8px;font-family:\'Space Mono\',monospace;font-size:12px;color:' + verColor + '">';
+      html += verOk ? '\u2713 Verifikasi: solusi valid \u2014 semua persamaan terpenuhi' : '\u26a0 Peringatan: terdapat ketidakakuratan numerik';
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
+  html += '</div>';
+  document.getElementById('results').innerHTML = html;
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+
+function resetAll() {
+  document.getElementById('results').innerHTML = '';
+  buildMatrix();
+}
+
+// ===================== GENERATOR CONTOH DEMO (menyesuaikan ordo aktif) =====================
+// Pola diagonal-dominan dipakai supaya matriks selalu non-singular di ordo berapa pun (2x2..5x5).
+
+function demoDiagValue(type, i) {
+  switch (type) {
+    case 'bulat':    return 5 + i;
+    case 'desimal':  return 4.5 + i * 0.5;
+    case 'pecahan':  return 4 + i;
+    case 'campuran': return (i % 2 === 0) ? (4 + i) : (3.5 + i);
+    default:         return 5 + i;
+  }
+}
+
+function demoOffDiagValue(type, i, j) {
+  const sign = (j > i) ? 1 : -1;
+  switch (type) {
+    case 'bulat':
+      return sign;
+    case 'desimal':
+      return sign === 1 ? 0.5 : -0.5;
+    case 'pecahan': {
+      const opts = ['1/2', '1/3'];
+      const f = opts[(i + j) % opts.length];
+      return sign === 1 ? f : '-' + f;
+    }
+    case 'campuran': {
+      const mod = (i + j) % 3;
+      if (mod === 0) return sign;
+      if (mod === 1) return sign === 1 ? 0.5 : -0.5;
+      return sign === 1 ? '1/4' : '-1/4';
+    }
+    default:
+      return sign;
+  }
+}
+
+function demoBValue(type, i) {
+  switch (type) {
+    case 'bulat':   return 6 + 2 * i;
+    case 'desimal': return 5.5 + 1.5 * i;
+    case 'pecahan': return `${3 + i}/2`;
+    case 'campuran': {
+      const mod = i % 3;
+      if (mod === 0) return 6 + 2 * i;
+      if (mod === 1) return 5.5 + 1.5 * i;
+      return `${3 + i}/2`;
+    }
+    default: return 6 + 2 * i;
+  }
+}
+
+// Bangun matriks augmented [A|b] berukuran nRows×nCols sesuai jenis angka
+function generateDemoMatrix(type, nRows, nCols) {
+  // Contoh spesifik per ordo yang diminta
+  const examples = {
+    '2x2': {
+      bulat:    [[2,3,7],[1,-1,1]],
+      desimal:  [[2.5,1.5,8],[0.5,-2,1]],
+      pecahan:  [['1/2',3,'7/2'],[1,'-1/2','3/4']],
+      campuran: [[2,'1/2','9/2'],['0.5',-1,'1/4']]
+    },
+    '2x3': {
+      bulat:    [[1,2,3,10],[2,-1,4,8]],
+      desimal:  [[1.5,2,-1,5],[0.5,-1.5,3,4]],
+      pecahan:  [['1/2',1,'3/2',4],['1/3','2/3',-1,2]],
+      campuran: [[1,'1/2',2,5],[0.5,-1,'3/2',3]]
+    },
+    '3x2': {
+      bulat:    [[1,2,5],[3,4,6],[5,6,7]],
+      desimal:  [[1.5,2,5],[2.5,1,-1],[1,-0.5,2]],
+      pecahan:  [['1/2',1,'3/2'],[1,'1/3','5/3'],[2,'-1/2',1]],
+      campuran: [[1,'1/2',2],[0.5,-2,1],[3,1,4]]
+    },
+    '3x3': {
+      bulat:    [[2,1,-1,8],[-3,-1,2,-11],[-2,1,2,-3]],
+      desimal:  [[2.5,1,-0.5,6],[1,-2.5,1,3],[0.5,1,1.5,4]],
+      pecahan:  [['1/2',1,'-1/4','7/4'],[1,'-1/3','1/2','11/6'],['-1/2','1/4',1,'3/4']],
+      campuran: [[2,'1/2',-1,5],[1,-3,0.5,2],[0.5,1,'3/2',4]]
+    },
+    '4x4': null, // generated below
+    '5x5': null  // generated below
+  };
+
+  const key = `${nRows}x${nCols}`;
+  if (examples[key] && examples[key][type]) {
+    return examples[key][type];
+  }
+
+  // Fallback: diagonal-dominant generation for square matrices (4x4, 5x5)
+  const A = [];
+  for (let i = 0; i < nRows; i++) {
+    const row = [];
+    for (let j = 0; j < nCols; j++) {
+      row.push(i === j ? demoDiagValue(type, i) : demoOffDiagValue(type, i, j));
+    }
+    row.push(demoBValue(type, i));
+    A.push(row);
+  }
+  return A;
+}
+
+function loadExample(type) {
+  type = type || 'campuran';
+  const data = generateDemoMatrix(type, n, m);
+  // Convert any string fraction values to actual strings (they'll be parsed by parseValue)
+  const converted = data.map(row => row.map(v => String(v)));
+  buildMatrix(converted);
+  document.getElementById('results').innerHTML = '';
+}
+
+// Init
+applySize();
+
+</script>
+</body>
+</html>
